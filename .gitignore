@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor and local tooling directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.claude
+.mcp.json
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment files.
+#
+# Deny by default: every `.env*` is ignored, and the one file meant to be
+# committed is re-allowed by name below. Everything in `.env.production` is a
+# public origin baked into the client bundle - a genuine secret belongs in the
+# host's environment settings, never in a `VITE_*` variable, which Vite inlines
+# into shipped JavaScript.
+.env
+.env.*
+!.env.production
+!.env.example
+*.local

@@ -1,0 +1,20 @@
+# SmartEdu
+#
+# Everything below /student, /teacher, /admin and /parent is a signed-in view of
+# one family's or one school's data. None of it should be crawled or indexed,
+# so it is excluded here as well as by a `noindex` directive the app sets on
+# those routes at runtime.
+#
+# The sign-in screens are the only public surface and stay crawlable.
+
+User-agent: *
+Allow: /$
+Allow: /sign-in
+Disallow: /student/
+Disallow: /teacher/
+Disallow: /admin/
+Disallow: /parent/
+
+# The absolute `Sitemap:` line is emitted at build time from VITE_SITE_URL.
+# See vite.config.ts; with no site URL configured there is no sitemap to point
+# at, and a guessed domain would be worse than none.

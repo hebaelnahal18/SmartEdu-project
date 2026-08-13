@@ -1,0 +1,114 @@
+/* ==========================================================================
+   Portal theming
+   --------------------------------------------------------------------------
+   SmartEdu is four products sharing one component set. Each portal carries its
+   own accent and its own navigation chrome, so components must never hardcode
+   a brand colour - they read the semantic tokens, and these blocks repoint
+   them. Set data-portal on the shell element:
+
+     <div data-portal="teacher"> … </div>
+
+   Active/hover pill fills are derived with color-mix rather than pinned to a
+   new hex: the file's own tints (violet-100, pink-50) sit too close to their
+   sidebar backgrounds to read as a selected state.
+   ========================================================================== */
+
+/* -- Admin - blue on a dark navy rail ------------------------------------ */
+[data-portal="admin"] {
+  --primary: var(--se-blue-500);
+  --primary-foreground: #ffffff;
+  --ring: var(--se-blue-500);
+  --accent: var(--se-blue-50);
+  --accent-foreground: var(--se-blue-800);
+
+  --sidebar: var(--se-blue-950);
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: var(--se-blue-500);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--se-blue-500);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: color-mix(in oklab, #ffffff 12%, transparent);
+  --sidebar-ring: var(--se-blue-500);
+
+  --chart-1: var(--se-violet-500);
+  --chart-2: var(--se-blue-500);
+}
+
+/* -- Teacher - violet on lavender ---------------------------------------- */
+[data-portal="teacher"] {
+  --primary: var(--se-violet-500);
+  --primary-foreground: #ffffff;
+  --ring: var(--se-violet-500);
+  --accent: var(--se-violet-100);
+  --accent-foreground: var(--se-violet-600);
+
+  --sidebar: var(--se-violet-50);
+  --sidebar-foreground: var(--se-neutral-900);
+  --sidebar-primary: var(--se-violet-500);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in oklab, var(--se-violet-500) 18%, #ffffff);
+  --sidebar-accent-foreground: var(--se-neutral-900);
+  --sidebar-border: color-mix(in oklab, var(--se-violet-500) 14%, #ffffff);
+  --sidebar-ring: var(--se-violet-500);
+
+  --chart-1: var(--se-violet-500);
+}
+
+/* -- Parent - pink -------------------------------------------------------- */
+[data-portal="parent"] {
+  --primary: var(--se-pink-500);
+  --primary-foreground: #ffffff;
+  --ring: var(--se-pink-500);
+  --accent: var(--se-pink-50);
+  --accent-foreground: var(--se-pink-700);
+
+  --sidebar: var(--se-pink-50);
+  --sidebar-foreground: var(--se-neutral-900);
+  --sidebar-primary: var(--se-pink-500);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in oklab, var(--se-pink-500) 22%, #ffffff);
+  --sidebar-accent-foreground: var(--se-neutral-900);
+  --sidebar-border: color-mix(in oklab, var(--se-pink-500) 16%, #ffffff);
+  --sidebar-ring: var(--se-pink-500);
+
+  --chart-1: var(--se-pink-500);
+  --chart-2: var(--se-amber-500);
+}
+
+/* -- Student - blue, no sidebar; bottom tab bar instead ------------------- */
+[data-portal="student"] {
+  --primary: var(--se-blue-500);
+  --primary-foreground: #ffffff;
+  --ring: var(--se-blue-500);
+  --accent: var(--se-blue-100);
+  --accent-foreground: var(--se-blue-800);
+
+  /* The student shell is a top bar + bottom tab bar. Sidebar tokens are
+     mapped anyway so any shared component that reads them stays legible. */
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--se-neutral-900);
+  --sidebar-primary: var(--se-blue-500);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--se-blue-100);
+  --sidebar-accent-foreground: var(--se-blue-800);
+  --sidebar-border: var(--se-neutral-200);
+  --sidebar-ring: var(--se-blue-500);
+
+  --chart-1: var(--se-teal-500);
+  --chart-2: var(--se-blue-500);
+}
+
+/* -- Auth - the admin sign-in's navy ---------------------------------------
+   Only the admin role uses this: 2414:1132 draws its button and accents in the
+   deep navy rather than the admin portal's blue. The other three roles reuse
+   their own portal tokens, so auth needs no block of its own.
+
+   Auth is Arabic and right-to-left like everything else. It was once an
+   English LTR island, built from the prototype section; that is gone. */
+[data-portal="auth"] {
+  --primary: var(--se-blue-950);
+  --primary-foreground: #ffffff;
+  --ring: var(--se-blue-500);
+  --accent: var(--se-blue-50);
+  --accent-foreground: var(--se-blue-800);
+}

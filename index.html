@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- The product ships in Arabic only; this is the document's one language. -->
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!--
+      Defaults for the public entry point. `src/lib/seo/DocumentMeta.tsx`
+      rewrites the title, description, canonical, robots directive and the
+      social tags on every route change; a crawler that runs no JavaScript sees
+      exactly what is below, which is why these are the public copy rather than
+      a placeholder.
+    -->
+    <title>منصة التعليم SmartEdu</title>
+    <meta
+      name="description"
+      content="منصة التعليم SmartEdu: بيئة تعليمية متكاملة تربط الطالب والمعلم وولي الأمر وإدارة المدرسة في مكان واحد."
+    />
+    <meta name="author" content="SmartEdu" />
+    <meta
+      name="keywords"
+      content="منصة تعليمية, تعليم إلكتروني, إدارة مدرسية, بوابة الطالب, بوابة المعلم, بوابة ولي الأمر, واجبات, اختبارات, SmartEdu"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#1684ff" />
+    <meta name="color-scheme" content="light" />
+    <meta name="application-name" content="SmartEdu" />
+    <meta name="apple-mobile-web-app-title" content="SmartEdu" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Open Graph. `og:url` is filled in at runtime from the served origin. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SmartEdu" />
+    <meta property="og:locale" content="ar_SA" />
+    <meta property="og:title" content="منصة التعليم SmartEdu" />
+    <meta
+      property="og:description"
+      content="منصة التعليم SmartEdu: بيئة تعليمية متكاملة تربط الطالب والمعلم وولي الأمر وإدارة المدرسة في مكان واحد."
+    />
+
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="شعار منصة التعليم SmartEdu - نظام إدارة الطلاب" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="منصة التعليم SmartEdu" />
+    <meta
+      name="twitter:description"
+      content="منصة التعليم SmartEdu: بيئة تعليمية متكاملة تربط الطالب والمعلم وولي الأمر وإدارة المدرسة في مكان واحد."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image:alt" content="شعار منصة التعليم SmartEdu - نظام إدارة الطلاب" />
+
+    <!--
+      Icons are rasterised from the official logo (brand/logo.png) by
+      scripts/generate-brand-assets.mjs - regenerate there, never edit these by
+      hand. No SVG favicon: the official mark exists only as raster, and a
+      redrawn approximation is not the brand.
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!--
+      Organization and WebSite, the two entities that describe the product
+      itself. Per-page WebPage/BreadcrumbList markup is deliberately absent:
+      every page below the sign-in screens is private and carries `noindex`, so
+      describing them to a crawler would contradict the directive.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "#organization",
+            "name": "SmartEdu",
+            "alternateName": "منصة التعليم SmartEdu",
+            "description": "منصة تعليمية متكاملة تربط الطالب والمعلم وولي الأمر وإدارة المدرسة في مكان واحد.",
+            "logo": "/icon-512.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "#website",
+            "name": "منصة التعليم SmartEdu",
+            "inLanguage": "ar",
+            "publisher": { "@id": "#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "SmartEdu",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "ar",
+            "browserRequirements": "Requires JavaScript",
+            "publisher": { "@id": "#organization" }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      يتطلب تشغيل منصة التعليم SmartEdu تفعيل JavaScript في المتصفح.
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

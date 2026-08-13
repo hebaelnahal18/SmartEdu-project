@@ -1,0 +1,373 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Poppins carries Latin text and all numerals; Noto Sans Arabic has no Latin
+   glyphs and Poppins has no Arabic glyphs, so a single stack resolves both
+   scripts by natural fallback. See --font-sans below. */
+@import "@fontsource/poppins/latin-400.css";
+@import "@fontsource/poppins/latin-500.css";
+@import "@fontsource/poppins/latin-600.css";
+@import "@fontsource/poppins/latin-700.css";
+@import "@fontsource-variable/noto-sans-arabic/wght.css";
+
+@import "./styles/motion.css";
+@import "./styles/portals.css";
+@import "./styles/student-frames.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Direction variants resolved by *effective* direction, not by ancestry.
+   Tailwind's built-in rtl:/ltr: match `[dir="rtl"] &`, which stays true for
+   anything inside <html dir="rtl"> even when a subtree flips to dir="ltr" -
+   so the LTR auth island would keep RTL-mirrored arrows. `:dir()` asks the
+   element for its own resolved direction and nests correctly. */
+@custom-variant rtl (&:where(:dir(rtl)));
+@custom-variant ltr (&:where(:dir(ltr)));
+
+/**
+ * Enough vertical room for the roomy scale.
+ *
+ * The auth screens size their spacing by width alone, which breaks on a short
+ * landscape viewport: 1024x600 is wide enough for `sm:` but has nowhere near
+ * the height the spacing `sm:` restores. Gating the expanded rhythm on height
+ * keeps the compact scale wherever it is actually needed.
+ */
+@custom-variant tall (@media (min-height: 700px));
+
+/* ==========================================================================
+   1. RAW PALETTE - values lifted from the SmartEdu Figma file.
+   Do not use these directly in components; use the semantic tokens in §2.
+   ========================================================================== */
+:root {
+  /* Brand - Admin + Student blue */
+  --se-blue-50: #e1efff;
+  --se-blue-100: #c5daff;
+  --se-blue-500: #1684ff;
+  --se-blue-800: #032c7d;
+  --se-blue-950: #0c1646;
+
+  /* Brand - Teacher violet */
+  --se-violet-50: #faf3ff;
+  --se-violet-100: #f5ecff;
+  --se-violet-400: #b659ff;
+  --se-violet-500: #a839ff;
+  --se-violet-600: #9c1fff;
+
+  /* Brand - Parent pink */
+  --se-pink-50: #feeff7;
+  /* The parent settings frame (2543:2193) tints its icon chips and its two
+     pills a step warmer than --se-pink-50, and sets their text a step brighter
+     than --se-pink-700. Both recur across that frame rather than appearing
+     once, so they join the ramp instead of being inlined as literals. */
+  --se-pink-100: #ffe9f4;
+  --se-pink-500: #ee4c9a;
+  --se-pink-600: #f31e87;
+  --se-pink-700: #cb0079;
+
+  /* Brand - secondary / logo green */
+  --se-teal-50: #d7f5ed;
+  --se-teal-500: #1dbf90;
+
+  /* Semantic hues */
+  --se-green-500: #34c759;
+  --se-green-600: #249d2c;
+  --se-green-800: #257513;
+  --se-amber-400: #ffbf38;
+  --se-amber-500: #feb827;
+  --se-amber-600: #eca622;
+  --se-orange-500: #ffa629;
+  --se-yellow-400: #fff837;
+  --se-red-500: #fe2727;
+
+  /* Near-black surface behind the lesson video screen. Distinct from the
+     navy brand ink, which is a blue and reads wrong under video. */
+  --se-player: #191a1d;
+
+  /* Chalkboard green behind the teacher classroom card artwork. Placeholder
+     substrate until the illustrations are exported. */
+  --se-chalkboard: #2f5f52;
+
+  /* Tinted card surfaces from the admin dashboard stat row */
+  --se-surface-violet: #f4eaff;
+  --se-surface-teal: #d7f5ed;
+  --se-surface-yellow: #ffffe2;
+  --se-surface-blue: #e1f0ff;
+  --se-surface-violet-solid: #f2ddff;
+  --se-surface-blue-solid: #e4ebff;
+
+  /* Neutrals - the 95 ad-hoc greys in the file snapped to 11 steps */
+  --se-neutral-50: #f8f8f8;
+  --se-neutral-100: #f1f1f1;
+  --se-neutral-200: #e3e3e3;
+  --se-neutral-300: #d9d9d9;
+  --se-neutral-400: #bfbfbf;
+  --se-neutral-500: #969696;
+  --se-neutral-600: #7e7e7e;
+  --se-neutral-700: #555353;
+  --se-neutral-800: #3c3c3c;
+  --se-neutral-900: #272727;
+  --se-neutral-950: #1a1518;
+
+  /* ========================================================================
+     2. SEMANTIC TOKENS - the shadcn/ui contract. Portal files in
+     styles/portals.css override the accent-bearing ones per portal.
+     ======================================================================== */
+  --background: #ffffff;
+  --foreground: var(--se-neutral-900);
+
+  --card: #ffffff;
+  --card-foreground: var(--se-neutral-900);
+  --popover: #ffffff;
+  --popover-foreground: var(--se-neutral-900);
+
+  --primary: var(--se-blue-500);
+  --primary-foreground: #ffffff;
+  --secondary: var(--se-neutral-100);
+  --secondary-foreground: var(--se-neutral-900);
+
+  --muted: var(--se-neutral-100);
+  /* The file's secondary grey (#7E7E7E) measures 4.06:1 on white and 3.59:1 on
+     --muted, so it fails WCAG AA for normal text in the places it is actually
+     used. #6E6E6E is the lightest grey clearing 4.5:1 on both. The raw ramp
+     above keeps the original value; only this semantic token is adjusted. */
+  --muted-foreground: #6e6e6e;
+  --accent: var(--se-blue-50);
+  --accent-foreground: var(--se-blue-800);
+
+  --destructive: var(--se-red-500);
+  --destructive-foreground: #ffffff;
+  --success: var(--se-green-600);
+  --success-foreground: #ffffff;
+  --warning: var(--se-amber-600);
+  --warning-foreground: var(--se-neutral-950);
+  --info: var(--se-blue-500);
+  --info-foreground: #ffffff;
+
+  /* Body copy sits one step lighter than headings - matches the file, where
+     #3C3C3C carries table/body text and #272727 carries headings. */
+  --body: var(--se-neutral-800);
+
+  --border: var(--se-neutral-200);
+  --input: var(--se-neutral-300);
+  --ring: var(--se-blue-500);
+
+  /* Chart series - taken from the admin class-distribution donut, in order */
+  --chart-1: var(--se-violet-500);
+  --chart-2: var(--se-blue-500);
+  --chart-3: var(--se-green-600);
+  --chart-4: var(--se-amber-600);
+  --chart-5: var(--se-neutral-400);
+
+  --radius: 12px;
+
+  /* Sidebar - neutral defaults; each portal overrides these */
+  --sidebar: var(--se-neutral-50);
+  --sidebar-foreground: var(--se-neutral-900);
+  --sidebar-primary: var(--se-blue-500);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--se-blue-50);
+  --sidebar-accent-foreground: var(--se-blue-800);
+  --sidebar-border: var(--se-neutral-200);
+  --sidebar-ring: var(--se-blue-500);
+}
+
+/* ==========================================================================
+   3. TAILWIND THEME MAPPING
+   ========================================================================== */
+@theme inline {
+  /* -- Typography ------------------------------------------------------- */
+  --font-sans: "Poppins", "Noto Sans Arabic Variable", "Noto Sans Arabic",
+    system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  /* 8 steps covering the 14 sizes measured in the file. The Figma type
+     variables all declare lineHeight:100 while the text nodes render
+     21px/30px/normal, so these line-heights are the app's own.
+
+     Every ratio is >= 1.45 and none tightens as the size grows. That is an
+     Arabic constraint, not a preference: Latin display type conventionally
+     tightens toward ~1.2 because Latin ink is roughly 1em tall, while Noto
+     Sans Arabic ink measures a constant ~1.4em at every size, so a tighter
+     ratio puts the glyphs outside their own line box - merely wrong spacing
+     when they can overflow, but a visible slice through the ascenders and
+     descenders under `truncate` / `line-clamp` / `overflow-hidden`.
+     Do not lower these below 1.45. */
+  --text-2xs: 0.625rem; /* 10 */
+  --text-2xs--line-height: 1.5;
+  --text-xs: 0.75rem; /* 12 */
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem; /* 14 */
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem; /* 16 */
+  --text-base--line-height: 1.5;
+  --text-lg: 1.25rem; /* 20 */
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.5rem; /* 24 */
+  --text-xl--line-height: 1.45;
+  --text-2xl: 2rem; /* 32 */
+  --text-2xl--line-height: 1.45;
+  --text-3xl: 2.5rem; /* 40 */
+  --text-3xl--line-height: 1.45;
+
+  /* -- Radius ----------------------------------------------------------- */
+  /* Explicit values, not shadcn's calc() chain: the file clusters hard at
+     4/8/12/16/32 and 15.969 + 16.591 are the same intended 16. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 32px;
+  --radius-2xl: 32px;
+  --radius-3xl: 32px;
+  --radius-4xl: 32px;
+
+  /* -- Shadows ---------------------------------------------------------- */
+  /* Only 5 elevations exist in the file; it is genuinely restrained. */
+  --shadow-card: 0 4px 5px rgba(0, 0, 0, 0.05);
+  --shadow-raised: 0 4px 10px rgba(0, 0, 0, 0.05);
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-nav: 0 -4px 8px rgba(0, 0, 0, 0.25);
+
+  /* Student portal only: solid, zero-blur colour offsets. This is the
+     deliberate tactile game-UI treatment, not a stray shadow. */
+  --shadow-pop-blue: 0 8px 0 0 var(--se-blue-500);
+  --shadow-pop-amber: 0 8px 0 0 var(--se-orange-500);
+  --shadow-pop-yellow: 0 8px 0 0 var(--se-yellow-400);
+  --shadow-pop-violet: 0 8px 0 0 var(--se-violet-400);
+
+  /* -- Colours ---------------------------------------------------------- */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-body: var(--body);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Brand ramps exposed for tints, badges and chart overrides */
+  --color-brand-blue-50: var(--se-blue-50);
+  --color-brand-blue-100: var(--se-blue-100);
+  --color-brand-blue: var(--se-blue-500);
+  --color-brand-blue-800: var(--se-blue-800);
+  --color-brand-ink: var(--se-blue-950);
+  --color-brand-violet-50: var(--se-violet-50);
+  --color-brand-violet-100: var(--se-violet-100);
+  --color-brand-violet-400: var(--se-violet-400);
+  --color-brand-violet: var(--se-violet-500);
+  --color-brand-pink-50: var(--se-pink-50);
+  --color-brand-pink-100: var(--se-pink-100);
+  --color-brand-pink: var(--se-pink-500);
+  --color-brand-pink-600: var(--se-pink-600);
+  --color-brand-pink-700: var(--se-pink-700);
+  --color-brand-teal-50: var(--se-teal-50);
+  --color-brand-teal: var(--se-teal-500);
+  /* Student streak accent; distinct from --warning, which is the amber used
+     for caution states. */
+  --color-brand-orange: var(--se-orange-500);
+  --color-brand-yellow: var(--se-yellow-400);
+  --color-chalkboard: var(--se-chalkboard);
+  --color-player: var(--se-player);
+
+  --color-surface-violet: var(--se-surface-violet);
+  --color-surface-teal: var(--se-surface-teal);
+  --color-surface-yellow: var(--se-surface-yellow);
+  --color-surface-blue: var(--se-surface-blue);
+  --color-surface-violet-solid: var(--se-surface-violet-solid);
+  --color-surface-blue-solid: var(--se-surface-blue-solid);
+
+  /* -- Layout constants from the 1440 canvas ---------------------------- */
+  --spacing-sidebar: 262px;
+  --spacing-content: 1240px;
+}
+
+/* ==========================================================================
+   4. BASE
+   ========================================================================== */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+
+    /* No `overflow-x: clip` here, and deliberately so.
+       `html` and `body` both carried one, to swallow the 6px the route
+       transition slides the page by. It worked on the horizontal axis and
+       could never work on the vertical one - the same transition also rises
+       by 8px, and clipping *that* at the root would take the page's own
+       scrolling with it, so the auth screens grew a vertical scrollbar for the
+       length of every navigation while the horizontal one was merely hidden.
+       A document-wide clip was also the wrong boundary in principle: it
+       silences every horizontal overflow in the application, including real
+       layout faults worth seeing.
+       The offset is now contained by the element that produces it - see
+       `.se-route-clip` in styles/motion.css - which leaves the root free to
+       report overflow honestly on both axes. */
+  }
+
+  body {
+    @apply bg-background text-body antialiased;
+    margin: 0;
+  }
+
+  /* Arabic needs more leading than Latin at the same size - diacritics and
+     descenders clip at the 1.5 used for Latin body copy. */
+  :where([dir="rtl"]) body,
+  :where([lang="ar"]) body {
+    line-height: 1.7;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply text-foreground font-semibold;
+    line-height: 1.25;
+    margin: 0;
+  }
+
+  /* Figures in tables line up by default; Poppins carries the numerals in
+     both directions so columns stay aligned in Arabic too. */
+  :where(table) {
+    font-variant-numeric: tabular-nums;
+  }
+}

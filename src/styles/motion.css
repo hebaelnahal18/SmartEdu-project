@@ -1,0 +1,420 @@
+/* ==========================================================================
+   Motion system.
+
+   One place decides how fast this application moves and how it eases, so the
+   four portals cannot drift into four different feels.
+
+   Nothing here changes a colour, a size or a layout. It changes timing.
+   ========================================================================== */
+
+@theme {
+  /* Retunes every `transition-*` utility in the project at once, so a component
+     opts into the system by naming no duration at all. */
+  --default-transition-duration: var(--motion-normal);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+:root {
+  /* Four steps, and no more. A screen that needs a fifth is usually a screen
+     doing too much. */
+  --motion-fast: 140ms; /* colour, focus ring, hover tint */
+  --motion-normal: 200ms; /* the default: most state changes */
+  --motion-medium: 280ms; /* entrances, route changes, drawers */
+  --motion-slow: 380ms; /* the largest surfaces only - the mobile drawer */
+
+  /* Decelerating: quick to leave, gentle to arrive. What makes an interface
+     feel answered rather than played back. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* The two distances the whole system moves by. Kept small on purpose: the
+     movement is meant to be felt, not watched. */
+  --motion-rise: 8px;
+  --motion-shift: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion.
+
+   Movement is removed; state changes are not. A menu still opens, a focus ring
+   still appears, a skeleton is still grey - they simply arrive rather than
+   travel. `1ms` rather than `0s` so `transitionend`/`animationend` listeners
+   still fire and nothing waits forever on an event that never comes.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Decorative displacement is dropped outright rather than played quickly. */
+  .se-enter,
+  .se-rise,
+  .se-swap,
+  .se-pop,
+  .se-tip,
+  .se-route,
+  .se-drawer,
+  .se-scrim,
+  .se-stagger > * {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+  }
+
+  /* The stagger is the one thing that cannot survive at 1ms - it would still
+     sequence, just imperceptibly. Removed so everything lands together. */
+  .se-stagger > * {
+    transition-delay: 0ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Entrances.
+
+   Every entrance here is a plain transition whose **start state is a
+   `data-entered="false"` attribute React sets** - never `animate-in`, and
+   never `@starting-style`.
+
+   Both of those alternatives make the element's resting appearance depend on
+   an animation actually running. `animate-in` compiles to
+   `animation-fill-mode: both` and holds frame zero - `opacity: 0` - if it
+   never runs, which mounts a dialog invisible and focus-trapped in a throttled
+   tab; `@starting-style` fails identically, leaving an element pinned to its
+   starting value when the transition never advances.
+
+   An attribute React removes cannot fail that way, because effects always
+   run. The transition only decides whether the change is gradual. Worst case
+   is no animation; never invisible content.
+   -------------------------------------------------------------------------- */
+
+.se-enter {
+  opacity: 1;
+  /* `none`, not `0 0`: a settled transform still makes this a containing
+     block for any `position: fixed` descendant. */
+  translate: none;
+  transition:
+    opacity var(--motion-medium) var(--ease-out),
+    translate var(--motion-medium) var(--ease-out);
+}
+
+/* The start state is a data attribute React sets, never `@starting-style`:
+   see `useEntered`. If the transition never composites the element is simply
+   already final - visible and in place. */
+.se-enter[data-entered="false"] {
+  opacity: 0;
+  translate: 0 var(--motion-rise);
+}
+
+/* Movement only, no fade - for surfaces where being invisible is not an
+   acceptable failure at any odds.
+
+   `.se-enter` is safe in the sense that matters (its resting style is
+   `opacity: 1`, so a stalled transition resumes rather than sticking), but a
+   transition frozen mid-flight still reads `opacity: 0` while it is frozen.
+   Inside a page that is already on screen that is a non-event. On a full-page
+   error screen it would be a blank window in front of someone who is already
+   having a bad time, so those rise into place without ever being transparent.
+   -------------------------------------------------------------------------- */
+
+.se-rise {
+  translate: none;
+  transition: translate var(--motion-medium) var(--ease-out);
+}
+
+.se-rise[data-entered="false"] {
+  translate: 0 var(--motion-rise);
+}
+
+/* --------------------------------------------------------------------------
+   Route changes.
+
+   Keyed on the pathname by `PageTransition`, so it plays when the route
+   changes and **not** when React re-renders or React Query refetches - the
+   element only remounts when the path itself does.
+
+   `--se-route-x` is set per navigation direction and is a *logical* offset:
+   the sign flips under RTL below, so a forward step always arrives from the
+   inline-start edge in either direction.
+   -------------------------------------------------------------------------- */
+
+/* Containment for the entrance below.
+
+   The entrance moves a box the size of the whole page, and a translated box
+   counts towards its scroll container's scrollable overflow for as long as the
+   translate is applied - 6px horizontally and 8px vertically, so both
+   scrollbars appear for the length of every navigation. It shows worst on the
+   auth screens, which are `min-h-svh` and so fit the viewport exactly until
+   something displaces them.
+
+   The clip sits one level above the moving element because a box cannot clip
+   its own displacement, only an ancestor can, and this wrapper is exactly as
+   wide and as tall as the page whose entrance is playing - so it constrains
+   the transition and nothing else.
+
+   `clip`, not `hidden`: `clip` does not create a scroll container, so nothing
+   inside gains a scrollport it did not have. Page scrolling, a table's own
+   horizontal scroll and `position: sticky` - which resolves against the
+   nearest scrollport, not the nearest clip - all behave as before.
+
+   No `overflow-clip-margin`, which would let the movement paint uncut: a clip
+   margin extends the box's scrollable overflow region as well as its paint
+   region, and puts the scroll range straight back. The cost is a sliver of the
+   page's own box outside the clip at the start of the entrance, while it is
+   still at `opacity: 0`. */
+.se-route-clip {
+  overflow: clip;
+}
+
+.se-route {
+  --se-route-x: 0px;
+  opacity: 1;
+  /* Same reason as above - the route wrapper wraps every page in the app, so
+     a lingering containing block here would be the widest possible blast
+     radius. `none` interpolates from a translate just as `0 0` does. */
+  translate: none;
+  transition:
+    opacity var(--motion-medium) var(--ease-out),
+    translate var(--motion-medium) var(--ease-out);
+}
+
+.se-route[data-entered="false"] {
+  opacity: 0;
+  translate: var(--se-route-x) var(--motion-rise);
+}
+
+/* Forward moves in from the inline start, back from the inline end. Written
+   against the *effective* direction rather than assuming LTR. */
+[dir="ltr"] .se-route[data-nav="forward"] {
+  --se-route-x: calc(var(--motion-shift) * -1);
+}
+[dir="ltr"] .se-route[data-nav="back"] {
+  --se-route-x: var(--motion-shift);
+}
+[dir="rtl"] .se-route[data-nav="forward"] {
+  --se-route-x: var(--motion-shift);
+}
+[dir="rtl"] .se-route[data-nav="back"] {
+  --se-route-x: calc(var(--motion-shift) * -1);
+}
+
+/* --------------------------------------------------------------------------
+   Stagger.
+
+   Groups, not items: 30ms between a heading and the row of cards under it
+   reads as one arrival. Thirty items at 30ms each would read as a queue, so
+   the ladder stops at the sixth child and everything after it lands together.
+   -------------------------------------------------------------------------- */
+
+/* The container carries the flag; its direct children inherit the entrance.
+   That is what lets a dashboard opt in by wrapping, without every card in it
+   having to know about motion. */
+.se-stagger > * {
+  opacity: 1;
+  translate: none;
+  transition:
+    opacity var(--motion-medium) var(--ease-out),
+    translate var(--motion-medium) var(--ease-out);
+  transition-delay: 0ms;
+}
+
+.se-stagger[data-entered="false"] > * {
+  opacity: 0;
+  translate: 0 var(--motion-rise);
+}
+.se-stagger > *:nth-child(2) {
+  transition-delay: 30ms;
+}
+.se-stagger > *:nth-child(3) {
+  transition-delay: 60ms;
+}
+.se-stagger > *:nth-child(4) {
+  transition-delay: 90ms;
+}
+.se-stagger > *:nth-child(5) {
+  transition-delay: 120ms;
+}
+.se-stagger > *:nth-child(n + 6) {
+  transition-delay: 150ms;
+}
+
+/* --------------------------------------------------------------------------
+   Tooltips.
+
+   The last surface in the project that still animated through keyframes. It
+   now uses the same mechanism as everything else, which means there is one
+   motion technique here rather than two - and no tooltip can be left mounted
+   waiting for an exit animation that never ends.
+
+   Faster than the other entrances: a tooltip that takes 280ms to appear has
+   already lost the argument with the pointer that summoned it.
+   -------------------------------------------------------------------------- */
+
+.se-tip {
+  opacity: 1;
+  scale: none;
+  transition:
+    opacity var(--motion-fast) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out);
+}
+
+.se-tip[data-entered="false"] {
+  opacity: 0;
+  scale: 0.96;
+}
+
+/* --------------------------------------------------------------------------
+   The unread counter.
+
+   Scales in once, when the count first appears or changes. Never a loop: a
+   badge that pulses forever is a badge people learn to stop seeing, and it
+   keeps the compositor awake for something that is not urgent.
+   -------------------------------------------------------------------------- */
+
+.se-pop {
+  scale: none;
+  opacity: 1;
+  transition:
+    scale var(--motion-normal) var(--ease-out),
+    opacity var(--motion-normal) var(--ease-out);
+}
+
+.se-pop[data-entered="false"] {
+  scale: 0.6;
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Swapping a block of content in place - a table body changing page, a list
+   re-filtering.
+
+   Opacity only, and fast. Rows must not move: a table that slides while the
+   pointer is already travelling towards a row is a table that loses the
+   click. And it is the *body* that fades, once - never each row, which on a
+   fifty-row page would be fifty animations for one user action.
+   -------------------------------------------------------------------------- */
+
+.se-swap {
+  opacity: 1;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.se-swap[data-entered="false"] {
+  /* Not 0. The outgoing page stays legible through the swap, so the table
+     never blinks empty between two pages of results. */
+  opacity: 0.55;
+}
+
+/* --------------------------------------------------------------------------
+   Overlays: dialogs, dropdowns, popovers, selects, tooltips.
+
+   Radix flips `data-state` on these, and `tw-animate-css` is already wired to
+   it for the menus. The dialog is the exception - it carries no keyframe
+   animation on purpose - so it gets the same safe entrance the rest of this
+   file uses.
+   -------------------------------------------------------------------------- */
+
+[data-slot="dialog-content"] {
+  opacity: 1;
+  scale: none;
+  transition:
+    opacity var(--motion-normal) var(--ease-out),
+    scale var(--motion-normal) var(--ease-out);
+}
+
+[data-slot="dialog-content"][data-entered="false"] {
+  opacity: 0;
+  /* 0.98, not 0.9: a dialog that zooms draws attention to its own arrival
+     rather than to what it is asking. */
+  scale: 0.98;
+}
+
+[data-slot="dialog-overlay"] {
+  opacity: 1;
+  transition: opacity var(--motion-normal) var(--ease-out);
+}
+
+[data-slot="dialog-overlay"][data-entered="false"] {
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   The mobile navigation drawer.
+
+   Enter only, and for the same reason the dialog has no exit: the panel is
+   `role="dialog"` with a focus trap, and an exit animation means keeping it
+   mounted until something says the animation finished. If that never arrives
+   the drawer stays open with focus held inside it - a worse failure than not
+   animating the close at all.
+
+   It slides from the **inline start**, which is the edge it is anchored to
+   (`start-0`), so the direction follows `dir` rather than a hardcoded side.
+   -------------------------------------------------------------------------- */
+
+.se-drawer {
+  translate: none;
+  transition: translate var(--motion-medium) var(--ease-out);
+}
+
+[dir="ltr"] .se-drawer[data-entered="false"] {
+  translate: -100% 0;
+}
+
+[dir="rtl"] .se-drawer[data-entered="false"] {
+  translate: 100% 0;
+}
+
+/* The scrim behind it. Fading a full-viewport black layer in is the one thing
+   that makes a drawer read as *over* the page rather than replacing it. */
+.se-scrim {
+  opacity: 1;
+  transition: opacity var(--motion-medium) var(--ease-out);
+}
+
+.se-scrim[data-entered="false"] {
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Pressable surfaces.
+
+   A press should be felt at the finger, which means it has to be fast - 140ms
+   or it reads as lag rather than feedback. Scale only, so nothing reflows.
+   -------------------------------------------------------------------------- */
+
+.se-press {
+  transition:
+    scale var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.se-press:active:not(:disabled):not([aria-disabled="true"]) {
+  scale: 0.98;
+}
+
+/* A card that goes somewhere. Cards that do not are left alone: movement on
+   something you cannot press is a promise the interface does not keep. */
+.se-liftable {
+  transition:
+    box-shadow var(--motion-normal) var(--ease-out),
+    border-color var(--motion-normal) var(--ease-out),
+    translate var(--motion-normal) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .se-liftable:hover {
+    translate: 0 -2px;
+  }
+}
+
+.se-liftable:active {
+  translate: none;
+  transition-duration: var(--motion-fast);
+}

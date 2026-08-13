@@ -1,0 +1,791 @@
+/* ==========================================================================
+   Student portal frame geometry.
+
+   Every student frame in the file is drawn on the same 1440-wide artboard
+   (1913:649, 1913:937, 1913:1119, 2070:1468 and the rest all report width
+   1440), so the portal is reproduced as one scalable artboard rather than as a
+   fluid layout: `--u` is one artboard pixel, and every size, offset and type
+   scale in the portal is written as a multiple of it. At 1440 and above `--u`
+   is exactly 1px, so the render is the frame; below that the whole composition
+   scales by a single factor, which is what keeps a coordinate layout from
+   shearing.
+
+   Below `md` the artboard would scale past readability - 24px type lands at
+   6px on a 375px screen - so the frames reflow there instead. Those overrides
+   live beside the geometry they replace, at the bottom of each block.
+   ========================================================================== */
+
+/* The portal's surround. The artboard is a tablet screen, so on a desktop it is
+   shown as one - centred on a quiet surface rather than stretched across the
+   window - which is what `.se-portal` is for. */
+/* Declared at the root, not on `.se-portal`: the bottom sheets are portalled to
+   the body and have to land on the same width as the page behind them. */
+:root {
+  --se-portal-width: 1024px;
+}
+
+.se-portal {
+  min-height: 100svh;
+  display: flex;
+  justify-content: center;
+  background: var(--muted, #f2f4f7);
+}
+
+/* The artboard scale, and the column it resolves against.
+   ------------------------------------------------------
+   Split out of `.se-stage` because the bottom sheets need exactly this and
+   nothing else. They are portalled to the body and place themselves against the
+   viewport, so taking the whole stage also took its `position: relative` - and a
+   `position: fixed` utility loses to a plain class here. The sheet dropped out
+   of fixed positioning into the end of the document flow, where instead of
+   covering the tab bar it sat under it and pushed it up the screen.
+
+   Carries no `position`, no background and no clipping: a sheet paints its own
+   panel and must stay free to be fixed. */
+.se-scale,
+.se-stage {
+  container-type: inline-size;
+  /* One artboard pixel. Declared here, used only by descendants, so `cqw`
+     resolves against this element. */
+  --u: calc(100cqw / 1440);
+  width: 100%;
+  /* Never the full desktop width: the frames are a 1440x1024 tablet screen and
+     they are reproduced at tablet size, capped and centred. Every student page
+     goes through this one container, so no page can pick its own width. */
+  max-width: var(--se-portal-width, 1024px);
+  margin-inline: auto;
+}
+
+.se-stage {
+  position: relative;
+  background: #ffffff;
+  /* The artboard clips: the fourth rule on `1913:649` runs to 1442 and the map
+     behind the path is far wider than the frame, both cut off at its edge.
+     `clip` rather than `hidden` so this does not become a scroll container. */
+  overflow-x: clip;
+}
+
+/* Below the container's own width the stage simply is the viewport, still on
+   one uniform scale. The unit deliberately keeps tracking the artboard here
+   rather than falling back to a plain pixel: these pages are absolute
+   coordinate layouts, and a 1124-wide card at 1px per unit would run straight
+   off a phone screen. Only the chrome, which is not on that grid, restates its
+   sizes below. */
+@media (max-width: 1023px) {
+  :root {
+    --se-portal-width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   The page column.
+
+   Every frame that lays content out inside the artboard uses the same column:
+   1124 wide at x 158, so 158 of margin either side of 1440. Pages that have no
+   frame of their own take the same column rather than a generic `max-w-*`,
+   which is what keeps them from reading as a narrow strip inside the tablet
+   container - at 1024 the frames' column is 799px where `max-w-2xl` was 672.
+   -------------------------------------------------------------------------- */
+
+/* Never give `.se-stage` horizontal padding. Container query units resolve
+   against a container's *content* box, so padding there shrinks `--u` and the
+   whole artboard scales down with it. Inline padding belongs here, on the
+   column. */
+.se-page {
+  width: calc(var(--u) * 1124);
+  margin-inline: auto;
+  padding-block: calc(var(--u) * 52);
+}
+
+@media (max-width: 767px) {
+  .se-page {
+    width: auto;
+    margin-inline: 16px;
+    padding-block: 20px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Bottom sheets.
+
+   A sheet is chrome, not artboard content. It is portalled to the body, runs
+   the full viewport width and opens over whatever page the reader was on, so
+   it is one of the cases the note above means by "only the chrome restates its
+   sizes below".
+
+   On the artboard it must not: the frames draw a 392-tall sheet with 30px type
+   and 72-tall actions, and at tablet width those are right. But `--u` is
+   `100cqw / 1440`, so on a 375 phone one artboard pixel is 0.26 of a real one
+   and the whole sheet collapses - a 7.8px title over 18.8px buttons carrying
+   6.3px labels, which is unreadable and far under any usable tap target.
+
+   So every metric the sheet uses is published here as a custom property: the
+   frame's own value on the artboard, a real one below it. The panel reads the
+   properties and never writes a size of its own.
+   -------------------------------------------------------------------------- */
+.se-sheet {
+  --se-sheet-radius: calc(var(--u) * 50);
+  --se-sheet-pad-top: calc(var(--u) * 91);
+  --se-sheet-pad-bottom: calc(var(--u) * 44);
+  --se-sheet-pad-inline: calc(var(--u) * 50);
+  --se-sheet-gap: calc(var(--u) * 63);
+  --se-sheet-title: calc(var(--u) * 30);
+  --se-sheet-title-leading: calc(var(--u) * 21);
+  --se-sheet-action-gap: calc(var(--u) * 29);
+  --se-sheet-action-height: calc(var(--u) * 72);
+  --se-sheet-action-radius: calc(var(--u) * 30);
+  --se-sheet-action-text: calc(var(--u) * 24);
+}
+
+@media (max-width: 767px) {
+  .se-sheet {
+    --se-sheet-radius: 20px;
+    --se-sheet-pad-top: 28px;
+    /* Clears the home indicator, the same term the tab bar below uses. */
+    --se-sheet-pad-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    --se-sheet-pad-inline: 20px;
+    --se-sheet-gap: 24px;
+    --se-sheet-title: 18px;
+    /* The frame's 21-on-30 is a single unwrapped line. At phone width the
+       title wraps, so it needs leading that does not overlap itself. */
+    --se-sheet-title-leading: 1.5;
+    --se-sheet-action-gap: 12px;
+    /* 48, not the frame's proportion: below ~44 this stops being a tap
+       target. */
+    --se-sheet-action-height: 48px;
+    --se-sheet-action-radius: 12px;
+    --se-sheet-action-text: 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Top bar - 2429:2527. 100 tall, #1684ff, a 1238-wide row inset 101 from the
+   left holding the coin pill and the three 53px controls.
+   -------------------------------------------------------------------------- */
+
+.se-topbar {
+  /* Pinned to the top of the screen while the page scrolls under it. Sticky
+     rather than fixed: the bar has to keep the stage's width and centring, and
+     fixed would take it out of flow and re-anchor it to the viewport, so the
+     page would also need padding to make up the space it left behind. */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: calc(var(--u) * 100);
+  background: #1684ff;
+}
+
+/* The `nav` variant's title (`2123:784`) - a single 32-unit line centred in the
+   bar. Held here rather than inline so the phone block below can restate it:
+   the bar becomes a fixed 64px there while a title left on the artboard's scale
+   would render at 11px inside it. */
+.se-topbar-title {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 32);
+  line-height: calc(var(--u) * 21);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   The `2221:963` bar variant: title + back chevron at the inline start, a
+   settings disc at the inline end.
+
+   The frame places all four pieces by coordinate; a single centred row
+   reproduces every one of them and survives the reflow to the 64px phone bar,
+   so only the sizes are restated below.
+   -------------------------------------------------------------------------- */
+.se-pagebar-row {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(var(--u) * 100);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.se-pagebar-lead {
+  display: flex;
+  align-items: center;
+  /* The frame leaves 35 between the title's end and the chevron. */
+  gap: calc(var(--u) * 35);
+}
+
+.se-pagebar-title {
+  font-size: calc(var(--u) * 24);
+  line-height: calc(var(--u) * 30);
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+/* The frame draws this control 10.5 wide - about 7px on a phone, well under
+   the 24px a finger needs. The button keeps the frame's box so the row's
+   geometry is unchanged and the target grows through an overlay, the way the
+   tab labels and the small header controls do. */
+.se-pagebar-back {
+  position: relative;
+  flex-shrink: 0;
+  width: calc(var(--u) * 10.51);
+  height: calc(var(--u) * 20.011);
+}
+
+.se-pagebar-back::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+/* The exported chevron carries the file's own black fill, which is right on
+   the white `2387:1321` and wrong on this blue bar. Painted through a mask
+   rather than recoloured in the file, so both screens keep the one asset and
+   the vector stays exactly as exported - and the mask sits on this inner span
+   rather than the button, which would clip the tap overlay with it. Mirrored,
+   as the frame draws it: the glyph points back, rightwards in Arabic. */
+.se-pagebar-back-glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  -webkit-mask: url("../assets/student/back-chevron.svg") center / contain
+    no-repeat;
+  mask: url("../assets/student/back-chevron.svg") center / contain no-repeat;
+  scale: -1 1;
+}
+
+.se-pagebar-settings {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--u) * 53);
+  height: calc(var(--u) * 53);
+  border-radius: 9999px;
+  background: #c5daff;
+}
+
+.se-pagebar-settings img {
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 30);
+}
+
+@media (max-width: 767px) {
+  .se-pagebar-row {
+    inset-inline: 16px;
+  }
+
+  .se-pagebar-lead {
+    gap: 12px;
+  }
+
+  .se-pagebar-title {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .se-pagebar-back {
+    width: 9px;
+    height: 17px;
+  }
+
+  .se-pagebar-settings {
+    width: 36px;
+    height: 36px;
+  }
+
+  .se-pagebar-settings img {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.se-topbar-row {
+  position: absolute;
+  left: calc(var(--u) * 101);
+  top: calc(var(--u) * 20);
+  width: calc(var(--u) * 1238);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.se-coin-pill {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  width: calc(var(--u) * 172);
+  height: calc(var(--u) * 53);
+  padding: calc(var(--u) * 7) calc(var(--u) * 10) calc(var(--u) * 5);
+  border-radius: calc(var(--u) * 24.816);
+  background: #c5daff;
+  flex-shrink: 0;
+}
+
+/* Pill contents and the three controls. Held in CSS rather than inline so the
+   phone sizes below can win: at the artboard's own scale a 390px screen puts
+   the coin at 11px and the labels at 4px. */
+.se-coin-icon {
+  flex-shrink: 0;
+  width: calc(var(--u) * 40.608);
+  aspect-ratio: 1 / 1;
+}
+
+.se-coin-icon--sm {
+  width: calc(var(--u) * 30.73);
+}
+
+.se-coin-value {
+  flex-shrink: 0;
+  font-weight: 500;
+  color: #000000;
+  font-size: calc(var(--u) * 15);
+  line-height: calc(var(--u) * 21);
+}
+
+.se-coin-divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: calc(var(--u) * 38.545);
+  border-radius: 9999px;
+  background: #000000;
+}
+
+.se-topbar-controls {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: calc(var(--u) * 20);
+}
+
+.se-topbar-control {
+  flex-shrink: 0;
+  display: block;
+  width: calc(var(--u) * 53);
+  aspect-ratio: 1 / 1;
+  border-radius: 9999px;
+}
+
+@media (max-width: 767px) {
+  .se-topbar {
+    height: 64px;
+  }
+
+  /* Centred in the 64px bar rather than left at the artboard's y, and on the
+     phone's own ramp: the frame gives the title and the tab labels the same 32
+     units, and the tab labels resolve to 15px here, so a page title one step
+     above them lands at 17. */
+  .se-topbar-title {
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .se-topbar-row {
+    left: 16px;
+    right: 16px;
+    top: 50%;
+    width: auto;
+    transform: translateY(-50%);
+  }
+
+  .se-coin-pill {
+    width: auto;
+    height: 36px;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 18px;
+  }
+
+  .se-coin-icon {
+    width: 24px;
+  }
+
+  .se-coin-icon--sm {
+    width: 18px;
+  }
+
+  .se-coin-value {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .se-coin-divider {
+    height: 20px;
+  }
+
+  .se-topbar-controls {
+    gap: 10px;
+  }
+
+  .se-topbar-control {
+    width: 36px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Bottom bar - 2429:1831. 136 tall, white, a single upward shadow, and four
+   32px labels placed by the frame's own percentages rather than distributed.
+   -------------------------------------------------------------------------- */
+
+.se-tabbar {
+  /* Pinned to the bottom of the screen, and above the page rather than after
+     it: `1913:937` runs its last dotted node behind the bar rather than
+     stopping short of it. Still the last child in flow, so it settles onto the
+     frame's own y at the end of the page. */
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  height: calc(var(--u) * 136);
+  background: #ffffff;
+  box-shadow: 0 calc(var(--u) * -4) calc(var(--u) * 8) 0 rgba(0, 0, 0, 0.25);
+}
+
+/* The row is not a row on the artboard: the four labels are placed at their
+   own x-percentages, so the wrapper gets out of the way entirely. */
+.se-tabbar-row {
+  display: contents;
+}
+
+/* The chat button rides the viewport, not the path.
+   Its inline styles are artboard geometry - a `top`/`left` in frame units -
+   which scrolled it away with the page and left it unreachable from anywhere
+   below the fold. It is a persistent action, so it is anchored to the bottom
+   inline-end corner instead and cleared over the tab bar. Overriding inline
+   styles is what the !important is for, as with the two other pieces below
+   that span the screen rather than the artboard.
+   The frame puts it at the right-hand edge, which in this right-to-left portal
+   is the inline-*start*. Logical rather than `right` so it stays on the side
+   the frame draws it on, and not paired with a `left`/`right` reset, because
+   those map to the same property and an `!important` one would win over it.
+   Above the bar's z-index 20 but below any dialog. */
+.se-message-fab {
+  position: fixed;
+  /* Fixed is viewport-relative, but the portal is a centred column capped at
+     `--se-portal-width`. Without the gutter term the button drifts out into the
+     page margin on a wide screen instead of tracking the content's edge. */
+  inset-inline-start: calc(
+    max(0px, (100vw - var(--se-portal-width, 1024px)) / 2) + var(--u) * 40
+  );
+  bottom: calc(var(--u) * 136 + var(--u) * 32);
+  z-index: 25;
+}
+
+.se-tabbar-item {
+  position: absolute;
+  top: 42.14%;
+  /* The tab bar is how a student moves through the portal, so the active
+     colour change is worth easing and a press is worth answering. Scale only
+     - the labels sit on frame coordinates and must not reflow. */
+  transition:
+    color var(--motion-normal) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out);
+  font-size: calc(var(--u) * 32);
+  line-height: calc(var(--u) * 21);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Pressed, and currently open. Both are scale, both are small. */
+.se-tabbar-item:active {
+  scale: 0.96;
+}
+
+.se-tabbar-item[aria-current="page"] {
+  scale: 1.04;
+}
+
+/* The frame gives these labels a 21-unit line box, so the link was only ~15px
+   tall at 1440 and 21px on a phone - a sliver of text to hit inside a 100px
+   bar, under the 24px minimum, on the primary navigation. The target grows
+   through an overlay rather than through padding because the labels are placed
+   by the frame's own coordinates: padding would push every one of them off its
+   x and y. Nothing here moves the text. */
+.se-tabbar-item::after {
+  content: "";
+  position: absolute;
+  inset-block: calc(var(--u) * -22);
+  inset-inline: calc(var(--u) * -18);
+}
+
+/* Small header controls - `رؤية الكل`, `تصنيف` - sit on the frame's own 21-unit
+   line box, which leaves them about 22px tall. Same overlay as the tab labels,
+   for the same reason: the frame places them, so padding would move them. */
+.se-hit::after {
+  content: "";
+  position: absolute;
+  inset-block: -7px;
+  inset-inline: -9px;
+}
+
+@media (max-width: 767px) {
+  /* Above this they are already `md:absolute` and anchor the overlay
+     themselves; on the phone they are in normal flow and need to be told.
+     Positioning them re-arms the frame coordinates sitting in their inline
+     style, so those are cleared here, the way `.se-tabbar-item` clears its
+     own. */
+  .se-hit {
+    position: relative;
+    inset: auto !important;
+  }
+}
+
+/* The unread count is its own node at its own coordinates, up and to the left
+   of `واجبات`, not a badge hung off the label. Held here relative to that
+   label so it travels with it when the bar reflows. */
+.se-tabbar-badge {
+  position: absolute;
+  left: calc(var(--u) * -32);
+  top: calc(var(--u) * -31);
+  width: calc(var(--u) * 30);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #ff0000;
+  color: #ffffff;
+  font-size: calc(var(--u) * 20);
+  line-height: calc(var(--u) * 21);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .se-tabbar {
+    /* The safe-area term keeps the labels above the home indicator on
+       notched phones; env() is 0 everywhere else. */
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -2px 6px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  /* On a phone the four labels distribute instead of sitting on the 1440
+     composition's coordinates. The row stops above the safe-area strip so the
+     labels centre in the visible 64px, not in the bar-plus-inset.
+
+     `row-reverse` is what keeps the order the same as the desktop bar. The
+     frame places تعلم leftmost and لوحة الصدارة rightmost, but in this
+     right-to-left row the first child lands on the right - which read the four
+     tabs back to front against the desktop layout. Reversing the flow restores
+     the frame's order without touching the DOM, so the tab sequence a reader
+     learns on one screen still holds on the other. */
+  .se-tabbar-row {
+    position: absolute;
+    inset: 0;
+    bottom: env(safe-area-inset-bottom, 0px);
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-around;
+  }
+
+  .se-tabbar-item {
+    position: relative;
+    top: auto;
+    left: auto !important;
+    font-size: 15px;
+    line-height: 21px;
+    /* The labels are `nowrap`, so a flex item allowed to shrink below its
+       content just spills the text out of its own box - and out from under the
+       tap overlay sized to it. They keep their width and `space-around` takes
+       the difference. */
+    flex-shrink: 0;
+  }
+
+  /* Fixed here rather than in `--u`: the phone bar is a fixed 64px, so the
+     target is sized against that and against the gap `space-around` leaves
+     between labels (~44px at 375, so ±14 cannot make two of them touch). */
+  .se-tabbar-item::after {
+    inset-block: -12px;
+    inset-inline: -14px;
+  }
+
+  .se-tabbar-badge {
+    left: -14px;
+    top: -12px;
+    width: 16px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+}
+
+/* The four labels total ~253px of `nowrap` text before spacing, which is more
+   than a 320 screen has to give them once `space-around` has taken its share -
+   `لوحة الصدارة` alone is 94. One step down at the narrowest phones, rather
+   than letting the longest label run under its neighbour. */
+@media (max-width: 359px) {
+  .se-tabbar-item {
+    font-size: 13px;
+  }
+
+  .se-tabbar-row {
+    justify-content: space-between;
+    padding-inline: 10px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Chart axis type on the student frames.
+
+   The shared `TrendChart` sets its ticks at a flat 12px, which is right for the
+   admin and parent dashboards but not here: `2215:936` draws them at 24
+   artboard units, and a fixed pixel size would drift against everything around
+   it as the stage narrows. Recharts renders ticks as SVG `<text>`, so this is
+   the one place the size can be restated without threading a prop through the
+   chart. The phone keeps a flat readable size, as the rest of the chrome does.
+   -------------------------------------------------------------------------- */
+.se-chart-ticks .recharts-cartesian-axis-tick-value {
+  font-size: calc(var(--u) * 24);
+  /* The frame sets both axes in plain black, not the muted grey the shared
+     chart defaults to. */
+  fill: #000000;
+}
+
+/* The plot is a coordinate space, not a text flow, so it is laid out LTR.
+   Recharts anchors the value labels `start`, which under the page's inherited
+   `rtl` resolves to their RIGHT edge - every number grew leftwards from the
+   axis and sat on top of the plot instead of beside it. The category labels
+   are anchored `middle` and are unaffected; the Arabic day names still shape
+   RTL within their own run. Reading order is `reversed` on the axis, not
+   inherited from here. */
+.se-chart-ticks svg {
+  direction: ltr;
+}
+
+/* `#969696` dashes, as the frame draws them - it types them as a row of
+   hyphens, which is a 1px rule in that colour. */
+.se-chart-ticks .recharts-cartesian-grid-horizontal line {
+  stroke: #969696;
+}
+
+/* The category axis is a solid 2-unit black rule under the plot (`2248:1851`,
+   1080 long). Recharts draws it as one `<line>`; the weight and colour are
+   restated here so they scale with the artboard. */
+.se-chart-ticks .recharts-cartesian-axis-line {
+  stroke: #000000;
+  stroke-width: calc(var(--u) * 2);
+}
+
+/* `Vector 31`: a 3-wide `#1DBF90` stroke. */
+.se-chart-ticks .recharts-line-curve {
+  stroke-width: calc(var(--u) * 3);
+}
+
+/* `Ellipse 221`, the marker on the last reading: r 10. Set as a geometry
+   property so it tracks the artboard; the element also carries an `r`
+   attribute, so a browser that ignores this still draws a dot. */
+.se-chart-ticks .se-chart-dot {
+  r: calc(var(--u) * 10);
+}
+
+/* Below the breakpoint the plot is a fixed 200px box, so artboard-scaled
+   strokes would all but vanish - a 3-unit line is 0.7px at 320. */
+@media (max-width: 767px) {
+  .se-chart-ticks .recharts-cartesian-axis-tick-value {
+    font-size: 12px;
+  }
+
+  .se-chart-ticks .recharts-cartesian-axis-line {
+    stroke-width: 1.5px;
+  }
+
+  .se-chart-ticks .recharts-line-curve {
+    stroke-width: 2px;
+  }
+
+  .se-chart-ticks .se-chart-dot {
+    r: 4px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   The path pages (learn tab `1913:649`, lesson path `1913:937`) on a phone.
+
+   These two screens are absolute coordinate layouts on the 1440 artboard. At
+   the default phone scale (`--u` = 375/1440) the whole composition renders at
+   26% - 6px pill labels, a 21px stage marker - on a screen with nothing else on
+   it. The fix is not a reflow: the artboard is simply rendered WIDER than the
+   phone and centre-cropped, the way a tablet composition is meant to be seen on
+   a phone. `--u` is restated against a 224vw canvas (so one artboard pixel ≈
+   0.58 device px instead of 0.26), the wrapper takes that width, and negative
+   margins centre it; `.se-stage`'s `overflow-x: clip` crops the outer thirds,
+   which hold only the rules' far ends.
+   Every percentage anchor inside (41.67%, 50%, 91.67%) resolves against the
+   same 224vw the unit does, so the composition cannot shear.
+
+   Two pieces are meant to span the SCREEN rather than sit on the path, and
+   they alone are re-anchored to the viewport: the progress card and the
+   message FAB. Their inline styles are artboard geometry, hence the
+   !important. The wrapper's left edge sits at -62vw, so "viewport x" is
+   "62vw + x" in wrapper coordinates.
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .se-path {
+    --u: calc(224vw / 1440);
+    width: 224vw;
+    margin-inline: calc((100% - 224vw) / 2);
+    /* The tail continues behind the desktop tab bar, which the frame cuts
+       stage 3 in half with. The phone bar is only 64px, so what it does not
+       cover is clipped here. */
+    overflow: clip;
+  }
+
+  .se-progress-card {
+    left: calc(62vw + 16px) !important;
+    width: calc(100vw - 32px) !important;
+    height: auto !important;
+    padding: 12px 16px 14px !important;
+    border-radius: 16px !important;
+  }
+
+  .se-progress-row {
+    gap: 12px !important;
+    align-items: flex-end;
+  }
+
+  .se-progress-pct {
+    font-size: 13px !important;
+    line-height: 18px !important;
+  }
+
+  .se-progress-col {
+    width: auto !important;
+    flex: 1 1 0 !important;
+    min-width: 0;
+    gap: 10px !important;
+  }
+
+  .se-progress-title {
+    font-size: 15px !important;
+    line-height: 20px !important;
+  }
+
+  /* The bar art: statically sized to the card instead of the artboard. */
+  .se-progress-col [role="img"] {
+    height: auto !important;
+  }
+
+  .se-progress-col [role="img"] img {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .se-message-fab {
+    /* The phone bar is 64px plus the home-indicator strip; 16px clears it. */
+    inset-inline-start: 16px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px);
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+  }
+
+  .se-message-fab img {
+    width: 22px !important;
+    height: 21px !important;
+  }
+}
